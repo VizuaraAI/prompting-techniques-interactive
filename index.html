@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LLM Power Prompting | Interactive Guide</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --background: #0a0a0a;
+            --foreground: #f2f2f2;
+            --card: #121212;
+            --card-hover: #1a1a1a;
+            --border: #262626;
+            --muted: #1f1f1f;
+            --muted-foreground: #a3a3a3;
+            --primary: #00d46a;
+            --primary-foreground: #000000;
+            --secondary: #00c8e6;
+            --accent: #00c8e6;
+            --bad-bg: rgba(239, 68, 68, 0.08);
+            --bad-border: rgba(239, 68, 68, 0.35);
+            --bad-glow: rgba(239, 68, 68, 0.15);
+            --good-bg: rgba(0, 212, 106, 0.08);
+            --good-border: rgba(0, 212, 106, 0.35);
+            --good-glow: rgba(0, 212, 106, 0.15);
+            --font-sans: "Inter", system-ui, sans-serif;
+            --font-serif: "Instrument Serif", serif;
+            --font-mono: "JetBrains Mono", monospace;
+        }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: var(--font-sans);
+            background: var(--background);
+            color: var(--foreground);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--background); }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--muted-foreground); }
+
+        /* Grid background */
+        .grid-bg {
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+            background-size: 60px 60px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Gradient text */
+        .gradient-text {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        /* Glow effects */
+        .glow-green {
+            box-shadow: 0 0 20px rgba(0,212,106,0.15), 0 0 60px rgba(0,212,106,0.05);
+        }
+        .glow-bad {
+            box-shadow: 0 0 20px var(--bad-glow), 0 0 60px rgba(239,68,68,0.05);
+        }
+        .glow-good {
+            box-shadow: 0 0 20px var(--good-glow), 0 0 60px rgba(0,212,106,0.05);
+        }
+
+        /* ===== NAVBAR ===== */
+        .navbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            padding: 16px 24px;
+            transition: all 0.3s ease;
+        }
+        .navbar.scrolled {
+            background: rgba(10,10,10,0.8);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+        }
+        .navbar-inner {
+            max-width: 1280px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .navbar-brand {
+            font-family: var(--font-sans);
+            font-weight: 700;
+            font-size: 1.25rem;
+            color: var(--foreground);
+            text-decoration: none;
+        }
+        .navbar-brand span { color: var(--primary); }
+        .navbar-links { display: flex; gap: 32px; }
+        .navbar-links a {
+            color: var(--muted-foreground);
+            text-decoration: none;
+            font-size: 0.875rem;
+            font-weight: 500;
+            transition: color 0.2s;
+        }
+        .navbar-links a:hover { color: var(--foreground); }
+
+        /* ===== HERO ===== */
+        .hero {
+            position: relative;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 120px 24px 80px;
+        }
+        .hero-glow {
+            position: absolute;
+            width: 500px;
+            height: 500px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(0,212,106,0.08) 0%, transparent 70%);
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+        }
+        .hero-content { position: relative; z-index: 1; max-width: 900px; }
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 16px;
+            border: 1px solid rgba(0,212,106,0.3);
+            background: rgba(0,212,106,0.1);
+            border-radius: 999px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--primary);
+            margin-bottom: 32px;
+        }
+        .hero-badge .dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: var(--primary);
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+        .hero h1 {
+            font-family: var(--font-serif);
+            font-style: italic;
+            font-weight: 400;
+            font-size: clamp(2.5rem, 6vw, 4.5rem);
+            line-height: 1.1;
+            margin-bottom: 24px;
+        }
+        .hero p {
+            font-size: 1.125rem;
+            color: var(--muted-foreground);
+            max-width: 640px;
+            margin: 0 auto 48px;
+        }
+        .hero-cta {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 14px 32px;
+            background: var(--primary);
+            color: var(--primary-foreground);
+            border: none;
+            border-radius: 12px;
+            font-family: var(--font-sans);
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-decoration: none;
+        }
+        .hero-cta:hover {
+            filter: brightness(1.1);
+            box-shadow: 0 0 30px rgba(0,212,106,0.3);
+        }
+        .scroll-indicator {
+            position: absolute;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            color: var(--muted-foreground);
+            font-size: 0.75rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            animation: bob 2s ease-in-out infinite;
+        }
+        @keyframes bob {
+            0%, 100% { transform: translateX(-50%) translateY(0); }
+            50% { transform: translateX(-50%) translateY(8px); }
+        }
+        .scroll-arrow {
+            width: 20px; height: 20px;
+            border-right: 2px solid var(--muted-foreground);
+            border-bottom: 2px solid var(--muted-foreground);
+            transform: rotate(45deg);
+        }
+
+        /* ===== SECTION STYLES ===== */
+        .section {
+            position: relative;
+            z-index: 1;
+            padding: 100px 24px;
+        }
+        .section-alt { background: rgba(31,31,31,0.3); }
+        .section-inner {
+            max-width: 1280px;
+            margin: 0 auto;
+        }
+        .section-heading {
+            text-align: center;
+            margin-bottom: 64px;
+        }
+        .section-label {
+            display: inline-block;
+            padding: 6px 16px;
+            border: 1px solid rgba(0,212,106,0.3);
+            background: rgba(0,212,106,0.1);
+            border-radius: 999px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--primary);
+            margin-bottom: 20px;
+        }
+        .section-heading h2 {
+            font-family: var(--font-serif);
+            font-style: italic;
+            font-weight: 400;
+            font-size: clamp(2rem, 4vw, 3rem);
+            margin-bottom: 16px;
+        }
+        .section-heading p {
+            font-size: 1.125rem;
+            color: var(--muted-foreground);
+            max-width: 640px;
+            margin: 0 auto;
+        }
+
+        /* ===== TECHNIQUE NAVIGATION ===== */
+        .technique-nav {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: center;
+            margin-bottom: 64px;
+        }
+        .technique-tab {
+            padding: 10px 20px;
+            border: 1px solid var(--border);
+            background: var(--card);
+            border-radius: 12px;
+            color: var(--muted-foreground);
+            font-family: var(--font-sans);
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+        .technique-tab:hover {
+            border-color: rgba(0,212,106,0.3);
+            color: var(--foreground);
+            background: var(--card-hover);
+        }
+        .technique-tab.active {
+            border-color: var(--primary);
+            color: var(--primary);
+            background: rgba(0,212,106,0.1);
+            box-shadow: 0 0 20px rgba(0,212,106,0.1);
+        }
+        .technique-tab .tab-number {
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            opacity: 0.5;
+            margin-right: 6px;
+        }
+
+        /* ===== TECHNIQUE CARD ===== */
+        .technique-container {
+            position: relative;
+        }
+        .technique-card {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+        .technique-card.active { display: block; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .technique-header {
+            text-align: center;
+            margin-bottom: 48px;
+        }
+        .technique-header h3 {
+            font-family: var(--font-serif);
+            font-style: italic;
+            font-weight: 400;
+            font-size: 2rem;
+            margin-bottom: 12px;
+        }
+        .technique-header p {
+            color: var(--muted-foreground);
+            font-size: 1rem;
+            max-width: 600px;
+            margin: 0 auto;
+            line-height: 1.7;
+        }
+        .technique-header .tech-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 999px;
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            font-weight: 500;
+            margin-bottom: 16px;
+        }
+        .tech-badge-basic { background: rgba(0,200,230,0.1); color: var(--secondary); border: 1px solid rgba(0,200,230,0.3); }
+        .tech-badge-intermediate { background: rgba(168,85,247,0.1); color: #a855f7; border: 1px solid rgba(168,85,247,0.3); }
+        .tech-badge-advanced { background: rgba(245,158,11,0.1); color: #f59e0b; border: 1px solid rgba(245,158,11,0.3); }
+
+        /* ===== COMPARISON LAYOUT ===== */
+        .comparison {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            gap: 0;
+            align-items: stretch;
+        }
+        @media (max-width: 900px) {
+            .comparison {
+                grid-template-columns: 1fr;
+                gap: 24px;
+            }
+            .comparison-arrow { transform: rotate(90deg); }
+        }
+
+        .prompt-card {
+            border-radius: 16px;
+            padding: 32px;
+            position: relative;
+            transition: all 0.3s;
+            display: flex;
+            flex-direction: column;
+        }
+        .prompt-card:hover { transform: translateY(-4px); }
+
+        .prompt-card.bad {
+            background: var(--bad-bg);
+            border: 1px solid var(--bad-border);
+        }
+        .prompt-card.bad:hover { box-shadow: 0 0 30px var(--bad-glow); }
+
+        .prompt-card.good {
+            background: var(--good-bg);
+            border: 1px solid var(--good-border);
+        }
+        .prompt-card.good:hover { box-shadow: 0 0 30px var(--good-glow); }
+
+        .prompt-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 20px;
+        }
+        .prompt-label.bad-label { color: #ef4444; }
+        .prompt-label.good-label { color: var(--primary); }
+        .prompt-label .label-icon {
+            width: 20px; height: 20px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            font-weight: 700;
+        }
+        .bad-label .label-icon { background: rgba(239,68,68,0.2); color: #ef4444; }
+        .good-label .label-icon { background: rgba(0,212,106,0.2); color: var(--primary); }
+
+        .prompt-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: var(--foreground);
+        }
+
+        .prompt-text {
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            line-height: 1.8;
+            padding: 20px;
+            border-radius: 12px;
+            background: rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,255,255,0.06);
+            color: rgba(242,242,242,0.85);
+            margin-bottom: 20px;
+            flex-grow: 1;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            position: relative;
+        }
+        .prompt-text .highlight-bad {
+            color: #fca5a5;
+            font-weight: 500;
+        }
+        .prompt-text .highlight-good {
+            color: #86efac;
+            font-weight: 500;
+        }
+        .prompt-text .tag {
+            color: var(--secondary);
+            font-weight: 500;
+        }
+
+        .prompt-why {
+            padding: 16px;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            line-height: 1.6;
+        }
+        .prompt-card.bad .prompt-why {
+            background: rgba(239,68,68,0.06);
+            border: 1px solid rgba(239,68,68,0.15);
+            color: #fca5a5;
+        }
+        .prompt-card.good .prompt-why {
+            background: rgba(0,212,106,0.06);
+            border: 1px solid rgba(0,212,106,0.15);
+            color: #86efac;
+        }
+        .prompt-why strong {
+            display: block;
+            margin-bottom: 4px;
+            font-weight: 600;
+        }
+
+        /* Arrow between cards */
+        .comparison-arrow {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 24px;
+        }
+        .arrow-line {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+        .arrow-line .line {
+            width: 2px;
+            height: 60px;
+            background: linear-gradient(to bottom, var(--bad-border), var(--good-border));
+            border-radius: 2px;
+        }
+        .arrow-line .circle {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: var(--card);
+            border: 2px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+        }
+        @media (max-width: 900px) {
+            .arrow-line { flex-direction: row; }
+            .arrow-line .line {
+                width: 60px; height: 2px;
+                background: linear-gradient(to right, var(--bad-border), var(--good-border));
+            }
+        }
+
+        /* ===== KEY TAKEAWAY ===== */
+        .key-takeaway {
+            margin-top: 40px;
+            padding: 24px;
+            border-radius: 16px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: flex-start;
+            gap: 16px;
+        }
+        .key-takeaway .icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: rgba(0,200,230,0.1);
+            border: 1px solid rgba(0,200,230,0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            flex-shrink: 0;
+        }
+        .key-takeaway .content h4 {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--secondary);
+            margin-bottom: 4px;
+        }
+        .key-takeaway .content p {
+            font-size: 0.875rem;
+            color: var(--muted-foreground);
+            line-height: 1.6;
+        }
+
+        /* ===== TECHNIQUE OVERVIEW GRID ===== */
+        .overview-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+        .overview-card {
+            padding: 28px;
+            border-radius: 16px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+        .overview-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            transform: scaleX(0);
+            transform-origin: left;
+            transition: transform 0.3s;
+        }
+        .overview-card:hover::before { transform: scaleX(1); }
+        .overview-card:hover {
+            border-color: rgba(0,212,106,0.3);
+            transform: translateY(-4px);
+            box-shadow: 0 0 30px rgba(0,212,106,0.08);
+        }
+        .overview-card .card-number {
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            color: var(--primary);
+            opacity: 0.6;
+            margin-bottom: 12px;
+            font-weight: 600;
+        }
+        .overview-card h3 {
+            font-size: 1.125rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+        .overview-card p {
+            font-size: 0.85rem;
+            color: var(--muted-foreground);
+            line-height: 1.6;
+        }
+        .overview-card .card-icon {
+            font-size: 1.5rem;
+            margin-bottom: 16px;
+        }
+
+        /* ===== FLOW DIAGRAM (for Reflexion & Self-Consistency) ===== */
+        .flow-steps {
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+            align-items: center;
+        }
+        .flow-step {
+            padding: 14px 20px;
+            border-radius: 10px;
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            line-height: 1.6;
+            max-width: 380px;
+            width: 100%;
+            text-align: center;
+            color: rgba(242,242,242,0.85);
+        }
+        .flow-step.action { background: rgba(0,212,106,0.1); border: 1px solid rgba(0,212,106,0.2); }
+        .flow-step.observe { background: rgba(0,200,230,0.1); border: 1px solid rgba(0,200,230,0.2); }
+        .flow-step.reflect { background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.2); }
+        .flow-step.extend { background: rgba(168,85,247,0.1); border: 1px solid rgba(168,85,247,0.2); }
+
+        .flow-connector {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 4px 0;
+            color: var(--muted-foreground);
+            font-size: 0.7rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+        .flow-connector .vline {
+            width: 2px;
+            height: 16px;
+            background: var(--border);
+            border-radius: 2px;
+        }
+        .flow-connector .vlabel {
+            padding: 2px 0;
+        }
+
+        /* ===== FOOTER ===== */
+        .footer {
+            position: relative;
+            z-index: 1;
+            border-top: 1px solid var(--border);
+            background: rgba(18,18,18,0.5);
+            padding: 40px 24px;
+            text-align: center;
+        }
+        .footer p {
+            color: var(--muted-foreground);
+            font-size: 0.85rem;
+        }
+        .footer a {
+            color: var(--primary);
+            text-decoration: none;
+        }
+
+        /* ===== PROGRESS BAR ===== */
+        .progress-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            z-index: 200;
+            transition: width 0.3s ease;
+        }
+
+        /* ===== STATS ROW ===== */
+        .stats-row {
+            display: flex;
+            justify-content: center;
+            gap: 48px;
+            flex-wrap: wrap;
+            margin-top: 48px;
+        }
+        .stat {
+            text-align: center;
+        }
+        .stat .number {
+            font-family: var(--font-mono);
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+        .stat .label {
+            font-size: 0.8rem;
+            color: var(--muted-foreground);
+            margin-top: 4px;
+        }
+
+        /* ===== ANIMATIONS ===== */
+        .fade-up {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.6s ease;
+        }
+        .fade-up.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 768px) {
+            .hero { padding: 100px 16px 60px; }
+            .section { padding: 60px 16px; }
+            .navbar-links { display: none; }
+            .technique-nav { gap: 8px; }
+            .technique-tab { padding: 8px 14px; font-size: 0.8rem; }
+            .comparison { gap: 16px; }
+            .prompt-card { padding: 20px; }
+            .stats-row { gap: 24px; }
+            .key-takeaway { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+    <div class="grid-bg"></div>
+    <div class="progress-bar" id="progressBar"></div>
+
+    <!-- Navbar -->
+    <nav class="navbar" id="navbar">
+        <div class="navbar-inner">
+            <a class="navbar-brand" href="#">Vizuara<span>.</span></a>
+            <div class="navbar-links">
+                <a href="#overview">Overview</a>
+                <a href="#playground">Playground</a>
+                <a href="#about">About</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero -->
+    <section class="hero" id="hero">
+        <div class="hero-glow"></div>
+        <div class="hero-content fade-up">
+            <div class="hero-badge">
+                <span class="dot"></span>
+                Interactive Learning Module
+            </div>
+            <h1><span class="gradient-text">LLM Power Prompting</span></h1>
+            <p>Master the art and science of prompting. Explore 7 proven techniques side-by-side, compare bad vs. good examples, and build your intuition for writing effective prompts.</p>
+            <a href="#overview" class="hero-cta">
+                Start Exploring
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </a>
+            <div class="stats-row">
+                <div class="stat">
+                    <div class="number">7</div>
+                    <div class="label">Techniques</div>
+                </div>
+                <div class="stat">
+                    <div class="number">14</div>
+                    <div class="label">Examples</div>
+                </div>
+                <div class="stat">
+                    <div class="number">3</div>
+                    <div class="label">Difficulty Levels</div>
+                </div>
+            </div>
+        </div>
+        <div class="scroll-indicator">
+            <span>Scroll to explore</span>
+            <div class="scroll-arrow"></div>
+        </div>
+    </section>
+
+    <!-- Overview Grid -->
+    <section class="section section-alt" id="overview">
+        <div class="section-inner">
+            <div class="section-heading fade-up">
+                <div class="section-label">Techniques</div>
+                <h2><span class="gradient-text">Prompting Techniques</span></h2>
+                <p>Click any technique to jump to its interactive comparison. See how small changes in how you prompt can lead to dramatically better results.</p>
+            </div>
+
+            <div class="overview-grid">
+                <div class="overview-card fade-up" onclick="jumpToTechnique(0)">
+                    <div class="card-icon">&#9898;</div>
+                    <div class="card-number">01</div>
+                    <h3>Zero-Shot Prompting</h3>
+                    <p>Ask the LLM directly with no examples or support. The simplest approach.</p>
+                </div>
+                <div class="overview-card fade-up" onclick="jumpToTechnique(1)">
+                    <div class="card-icon">&#128218;</div>
+                    <div class="card-number">02</div>
+                    <h3>K-Shot Prompting</h3>
+                    <p>Provide examples to guide the LLM via in-context learning.</p>
+                </div>
+                <div class="overview-card fade-up" onclick="jumpToTechnique(2)">
+                    <div class="card-icon">&#9939;</div>
+                    <div class="card-number">03</div>
+                    <h3>Chain-of-Thought (Multi-Shot)</h3>
+                    <p>Give examples that include explicit reasoning traces.</p>
+                </div>
+                <div class="overview-card fade-up" onclick="jumpToTechnique(3)">
+                    <div class="card-icon">&#128161;</div>
+                    <div class="card-number">04</div>
+                    <h3>Chain-of-Thought (Zero-Shot)</h3>
+                    <p>Trigger reasoning with "think step by step" &mdash; no examples needed.</p>
+                </div>
+                <div class="overview-card fade-up" onclick="jumpToTechnique(4)">
+                    <div class="card-icon">&#127922;</div>
+                    <div class="card-number">05</div>
+                    <h3>Self-Consistency</h3>
+                    <p>Sample multiple answers and take the majority vote to reduce errors.</p>
+                </div>
+                <div class="overview-card fade-up" onclick="jumpToTechnique(5)">
+                    <div class="card-icon">&#128295;</div>
+                    <div class="card-number">06</div>
+                    <h3>Tool Use</h3>
+                    <p>Give the LLM access to external tools to reduce hallucinations.</p>
+                </div>
+                <div class="overview-card fade-up" onclick="jumpToTechnique(6)">
+                    <div class="card-icon">&#128269;</div>
+                    <div class="card-number">07</div>
+                    <h3>Retrieval Augmented Generation</h3>
+                    <p>Infuse the prompt with contextual data, code snippets, and docs.</p>
+                </div>
+                <div class="overview-card fade-up" onclick="jumpToTechnique(7)">
+                    <div class="card-icon">&#128260;</div>
+                    <div class="card-number">08</div>
+                    <h3>Reflexion</h3>
+                    <p>Make the LLM observe, reflect, and iteratively refine its output.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Interactive Playground -->
+    <section class="section" id="playground">
+        <div class="section-inner">
+            <div class="section-heading fade-up">
+                <div class="section-label">Interactive Playground</div>
+                <h2><span class="gradient-text">Bad vs. Good Prompts</span></h2>
+                <p>Select a technique and see a side-by-side comparison. The red card shows a naive prompt and the green card shows the improved version.</p>
+            </div>
+
+            <!-- Technique tabs -->
+            <div class="technique-nav fade-up" id="techniqueTabs">
+                <button class="technique-tab active" data-idx="0"><span class="tab-number">01</span>Zero-Shot</button>
+                <button class="technique-tab" data-idx="1"><span class="tab-number">02</span>K-Shot</button>
+                <button class="technique-tab" data-idx="2"><span class="tab-number">03</span>CoT Multi-Shot</button>
+                <button class="technique-tab" data-idx="3"><span class="tab-number">04</span>CoT Zero-Shot</button>
+                <button class="technique-tab" data-idx="4"><span class="tab-number">05</span>Self-Consistency</button>
+                <button class="technique-tab" data-idx="5"><span class="tab-number">06</span>Tool Use</button>
+                <button class="technique-tab" data-idx="6"><span class="tab-number">07</span>RAG</button>
+                <button class="technique-tab" data-idx="7"><span class="tab-number">08</span>Reflexion</button>
+            </div>
+
+            <!-- Technique cards container -->
+            <div class="technique-container" id="techniqueContainer"></div>
+        </div>
+    </section>
+
+    <!-- About Section -->
+    <section class="section section-alt" id="about">
+        <div class="section-inner">
+            <div class="section-heading fade-up">
+                <div class="section-label">Source</div>
+                <h2><span class="gradient-text">About This Module</span></h2>
+                <p>Content adapted from Stanford CS146S &mdash; The Modern Software Developer, Fall 2025, taught by Mihail Eric. This interactive visualization is built for educational purposes.</p>
+            </div>
+            <div style="text-align: center;" class="fade-up">
+                <div style="display: inline-flex; align-items: center; gap: 12px; padding: 16px 28px; border-radius: 12px; border: 1px solid var(--border); background: var(--card);">
+                    <span style="font-size: 0.85rem; color: var(--muted-foreground);">Reference:</span>
+                    <span style="font-family: var(--font-mono); font-size: 0.85rem; color: var(--secondary);">themodernsoftware.dev</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <p>Built by <a href="#">Vizuara<span style="color: var(--primary);">.</span></a> &mdash; Interactive Learning Modules for the AI Era</p>
+    </footer>
+
+    <script>
+        // ===== Technique Data =====
+        const techniques = [
+            {
+                id: 'zero-shot',
+                name: 'Zero-Shot Prompting',
+                level: 'basic',
+                description: 'Ask the LLM to do a thing with no support and no examples. The simplest prompting approach &mdash; you rely entirely on the model\'s pre-trained knowledge.',
+                bad: {
+                    title: 'Vague & Ambiguous',
+                    prompt: 'Write me a Rust for-loop.',
+                    why: 'Too vague. Doesn\'t specify what to iterate over, what to do inside the loop, or what the expected output looks like. The LLM has to guess your intent.'
+                },
+                good: {
+                    title: 'Specific & Clear',
+                    prompt: 'Write me a Rust for-loop that iterates over a list of strings, printing every value at an <span class="highlight-good">even index</span>.',
+                    why: 'Specifies the language, the data structure, the iteration pattern, and the exact output behavior. Leaves no room for ambiguity.'
+                },
+                takeaway: 'Even without examples, being specific about inputs, outputs, and constraints dramatically improves zero-shot results.'
+            },
+            {
+                id: 'k-shot',
+                name: 'K-Shot Prompting',
+                level: 'basic',
+                description: 'Give the LLM examples of the desired behavior &mdash; also called <em>in-context learning</em>. Typically 1, 3, or 5 examples work well. Ideal for tasks that don\'t require many reasoning steps.',
+                bad: {
+                    title: 'No Examples Provided',
+                    prompt: 'Write a for-loop iterating over a list of strings using the <span class="highlight-bad">naming convention in our repo</span>.',
+                    why: 'References a repo-specific naming convention but provides zero examples of what that convention looks like. The LLM has no way to know your team\'s style.'
+                },
+                good: {
+                    title: 'Examples Demonstrate the Pattern',
+                    prompt: 'Write a for-loop iterating over a list of strings using the naming convention in our repo. Here are some examples of how we typically format variable names.\n\n<span class="tag">&lt;example&gt;</span>\nvar StRaRrAy = [\'cat\', \'dog\', \'wombat\']\n<span class="tag">&lt;/example&gt;</span>\n\n<span class="tag">&lt;example&gt;</span>\ndef func CaPiTaLiZeStR = () =&gt; {}\n<span class="tag">&lt;/example&gt;</span>',
+                    why: 'Concrete examples let the LLM learn the unusual naming convention directly from the prompt. It can now pattern-match and generalize from the examples you provide.'
+                },
+                takeaway: 'K-shot prompting is especially powerful for style, formatting, and classification tasks. The model learns patterns from examples, even unusual ones.'
+            },
+            {
+                id: 'cot-multishot',
+                name: 'Chain-of-Thought (Multi-Shot)',
+                level: 'intermediate',
+                description: 'Provide examples that include explicit reasoning traces &mdash; not just input/output pairs but the step-by-step thinking in between. Best for tasks with multiple logical steps like programming and math.',
+                bad: {
+                    title: 'No Reasoning Requested',
+                    prompt: 'Write a function to check if a number is a <span class="highlight-bad">perfect cube</span> and a <span class="highlight-bad">perfect square</span>.',
+                    why: 'A multi-step mathematical problem with no guidance on how to reason through it. The LLM might jump straight to code without considering edge cases or mathematical properties.'
+                },
+                good: {
+                    title: 'Reasoning Traces Included',
+                    prompt: 'I want to write a function to check if a number is a perfect cube and a perfect square. <span class="highlight-good">Make sure to provide your reasoning first.</span> Here are some examples of how to provide reasoning for a coding task.\n\n<span class="tag">&lt;example&gt;</span>\nWrite a function that finds the maximum element in a list.\n<span class="highlight-good">Steps: Initialize a variable with the first element. Traverse the list, comparing...</span>\n<span class="tag">&lt;/example&gt;</span>\n\n<span class="tag">&lt;example&gt;</span>\nWrite a function that checks if a number is a palindrome\n<span class="highlight-good">Steps: Take the number. Reverse the elements in the numbers. Check if ...</span>\n<span class="tag">&lt;/example&gt;</span>',
+                    why: 'By showing examples WITH reasoning steps, the LLM learns to produce its own chain-of-thought before writing code. This leads to more correct and well-structured solutions.'
+                },
+                takeaway: 'Multi-shot CoT works by showing the model HOW to reason, not just WHAT to produce. The reasoning traces in your examples become a template for the model\'s thinking.'
+            },
+            {
+                id: 'cot-zeroshot',
+                name: 'Chain-of-Thought (Zero-Shot)',
+                level: 'intermediate',
+                description: 'Trigger the model\'s reasoning ability with simple phrases like "think step by step" &mdash; no examples needed. A surprisingly powerful technique discovered in research.',
+                bad: {
+                    title: 'Direct Ask, No Reasoning',
+                    prompt: 'Write a function to find the <span class="highlight-bad">longest increasing subsequence</span> in an array.',
+                    why: 'A complex dynamic programming problem posed as a direct request. The LLM may produce code without decomposing the problem, leading to subtle bugs.'
+                },
+                good: {
+                    title: 'Reasoning Triggered',
+                    prompt: 'Write a function to find the longest increasing subsequence in an array.\n\n<span class="highlight-good">Think step by step about the subproblems before coding.</span> Include worked out examples of subarrays you are considering as you answer this question.',
+                    why: 'The magic phrase "think step by step" activates the model\'s reasoning capabilities. Asking for worked examples forces it to ground its thinking in concrete cases before writing code.'
+                },
+                takeaway: '"Let\'s think step by step" is one of the simplest yet most effective prompting improvements. It can be added to almost any prompt for tasks requiring multi-step reasoning.'
+            },
+            {
+                id: 'self-consistency',
+                name: 'Self-Consistency Prompting',
+                level: 'advanced',
+                description: 'Sample multiple outputs from the LLM (typically with CoT) and aggregate the most common result. A form of model ensembling that reduces hallucinations and incorrect answers by sampling diverse reasoning paths.',
+                bad: {
+                    title: 'Single Attempt',
+                    prompt: 'What\'s the root cause for this error:\nTraceback (most recent call last):\n  File "example.py", line 3, in &lt;module&gt;\n    print(nums[i])\n<span class="highlight-bad">IndexError: list index out of range</span>',
+                    why: 'A single prompt gives you a single answer. That answer might be wrong due to the stochastic nature of LLMs. You\'re rolling the dice once.'
+                },
+                good: {
+                    title: 'Multiple Samples + Majority Vote',
+                    prompt: 'What\'s the root cause for this error:\nTraceback (most recent call last):\n  File "example.py", line 3, in &lt;module&gt;\n    print(nums[i])\nIndexError: list index out of range\n\n<span class="highlight-good">&#8595; Prompt 5x with temperature &gt; 0</span>\n<span class="highlight-good">&#8595; Take the majority result</span>',
+                    why: 'By sampling 5 responses and taking the majority answer, you effectively ensemble the model with itself. Diverse reasoning paths converge on the correct answer while random errors cancel out.'
+                },
+                takeaway: 'Self-consistency is a powerful meta-technique. It trades compute cost for accuracy and is particularly useful for high-stakes decisions where correctness matters most.'
+            },
+            {
+                id: 'tool-use',
+                name: 'Tool Use',
+                level: 'intermediate',
+                description: 'Allow the LLM to defer to external systems it needs to interact with. One of the most important techniques for reducing hallucinations and enabling LLM autonomy.',
+                bad: {
+                    title: 'No Tools Available',
+                    prompt: 'After you have fixed this IndexError <span class="highlight-bad">can you ensure that the CI tests still pass?</span>',
+                    why: 'Asks the LLM to "ensure tests pass" but provides no mechanism for actually running tests. The LLM can only hallucinate whether tests would pass.'
+                },
+                good: {
+                    title: 'Explicit Tool Definitions',
+                    prompt: 'Fix the IndexError. Ensure the CI tests still pass once you have made the fix. <span class="highlight-good">Here are the available tools.</span>\n\n<span class="tag">&lt;tools&gt;</span>\npytest -s /path/to/unit_tests\n\npytest -v /path/to/integration_tests\n<span class="tag">&lt;/tools&gt;</span>',
+                    why: 'By defining available tools with their exact commands, the LLM can actually verify its fix by calling the test runners. This grounds the output in reality instead of speculation.'
+                },
+                takeaway: 'Tool use transforms LLMs from pure text generators into agents that can interact with the real world. Always provide tools when you need the LLM to verify, search, or execute.'
+            },
+            {
+                id: 'rag',
+                name: 'Retrieval Augmented Generation',
+                level: 'advanced',
+                description: 'Infuse the LLM with contextual data &mdash; code snippets, documentation, database entries. Keeps LLMs up-to-date without retraining, provides citations for free, and dramatically reduces hallucinations.',
+                bad: {
+                    title: 'No Context Provided',
+                    prompt: 'Extend the <span class="highlight-bad">UserAuthService</span> class to check that the client provides a valid OAuth token.',
+                    why: 'References a specific class (UserAuthService) without providing its current implementation. The LLM has to guess the class structure, method signatures, and dependencies.'
+                },
+                good: {
+                    title: 'Relevant Context Injected',
+                    prompt: 'I want to extend the UserAuthService class to check that the client provides a valid OAuth token.\n\n<span class="highlight-good">Here is how the UserAuthService works now:</span>\n<span class="tag">&lt;code_snippet&gt;</span>\ndef issue_oauth_token():\n    ....\n<span class="tag">&lt;/code_snippet&gt;</span>\n\n<span class="highlight-good">Here is the path to the requests-oauthlib documentation:</span>\n<span class="tag">&lt;url&gt;</span>\nhttps://requests-oauthlib.readthedocs.io/en/latest/\n<span class="tag">&lt;/url&gt;</span>',
+                    why: 'By injecting the actual code and linking to the relevant library docs, the LLM can produce code that integrates correctly with the existing codebase and uses the right API calls.'
+                },
+                takeaway: 'RAG is the single most effective technique for getting LLMs to work with your specific codebase. Always provide relevant code, docs, and context in the prompt.'
+            },
+            {
+                id: 'reflexion',
+                name: 'Reflexion',
+                level: 'advanced',
+                description: 'Make the LLM <em>reflect</em> on its output. Verbal feedback from environment signals are reincorporated into the LLM by augmenting the context. A multi-turn technique that iteratively improves results.',
+                bad: {
+                    title: 'Single-Turn, No Reflection',
+                    prompt: 'Ensure that the <span class="highlight-bad">company_location</span> column can handle string and JSON representations.',
+                    why: 'A single prompt with no mechanism for the LLM to check its work, observe failures, or refine its approach. If the first attempt has a bug, you\'re stuck with it.'
+                },
+                good: {
+                    title: 'Observe → Reflect → Extend Loop',
+                    prompt: '<div class="flow-steps"><div class="flow-step action">Extend the logic for company_location to handle string and JSON representations</div><div class="flow-connector"><div class="vline"></div><div class="vlabel">observe</div><div class="vline"></div></div><div class="flow-step observe">The unit tests for the company_location type aren\'t passing.</div><div class="flow-connector"><div class="vline"></div><div class="vlabel">reflect</div><div class="vline"></div></div><div class="flow-step reflect">It appears that the unit tests for company_location are throwing a JSONDecodeError.</div><div class="flow-connector"><div class="vline"></div><div class="vlabel">extend prompt</div><div class="vline"></div></div><div class="flow-step extend">I am extending the company_location column.<br><em>I must ensure that when a string is provided as input it doesn\'t throw a JSONDecodeError.</em></div></div>',
+                    why: 'The observe-reflect-extend loop lets the LLM iteratively improve. Each cycle feeds environmental observations back into the context, creating a self-correcting agent.'
+                },
+                takeaway: 'Reflexion turns a single-shot interaction into a feedback loop. Use it with a suffix like "Now critique your answer. Was it correct? If not, explain why and try again."'
+            }
+        ];
+
+        // ===== Render Techniques =====
+        const container = document.getElementById('techniqueContainer');
+
+        function renderTechnique(tech, idx) {
+            const levelClass = tech.level === 'basic' ? 'tech-badge-basic' : tech.level === 'intermediate' ? 'tech-badge-intermediate' : 'tech-badge-advanced';
+            const levelLabel = tech.level.charAt(0).toUpperCase() + tech.level.slice(1);
+
+            const isReflexion = tech.id === 'reflexion';
+            const goodPromptContent = isReflexion
+                ? `<div style="font-family: var(--font-mono); font-size: 0.8rem; line-height: 1.8;">${tech.good.prompt}</div>`
+                : `<div class="prompt-text">${tech.good.prompt}</div>`;
+
+            return `
+                <div class="technique-card ${idx === 0 ? 'active' : ''}" data-idx="${idx}" id="technique-${idx}">
+                    <div class="technique-header">
+                        <div class="tech-badge ${levelClass}">${levelLabel}</div>
+                        <h3>${tech.name}</h3>
+                        <p>${tech.description}</p>
+                    </div>
+
+                    <div class="comparison">
+                        <div class="prompt-card bad">
+                            <div class="prompt-label bad-label">
+                                <span class="label-icon">&#10005;</span>
+                                Naive Prompt
+                            </div>
+                            <div class="prompt-title">${tech.bad.title}</div>
+                            <div class="prompt-text">${tech.bad.prompt}</div>
+                            <div class="prompt-why">
+                                <strong>Why this falls short</strong>
+                                ${tech.bad.why}
+                            </div>
+                        </div>
+
+                        <div class="comparison-arrow">
+                            <div class="arrow-line">
+                                <div class="line"></div>
+                                <div class="circle">&#10132;</div>
+                                <div class="line"></div>
+                            </div>
+                        </div>
+
+                        <div class="prompt-card good">
+                            <div class="prompt-label good-label">
+                                <span class="label-icon">&#10003;</span>
+                                Improved Prompt
+                            </div>
+                            <div class="prompt-title">${tech.good.title}</div>
+                            ${goodPromptContent}
+                            <div class="prompt-why">
+                                <strong>Why this works better</strong>
+                                ${tech.good.why}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="key-takeaway">
+                        <div class="icon">&#128161;</div>
+                        <div class="content">
+                            <h4>Key Takeaway</h4>
+                            <p>${tech.takeaway}</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        container.innerHTML = techniques.map((t, i) => renderTechnique(t, i)).join('');
+
+        // ===== Tab Switching =====
+        const tabs = document.querySelectorAll('.technique-tab');
+        const cards = document.querySelectorAll('.technique-card');
+
+        function switchTechnique(idx) {
+            tabs.forEach(t => t.classList.remove('active'));
+            cards.forEach(c => c.classList.remove('active'));
+
+            tabs[idx].classList.add('active');
+            cards[idx].classList.add('active');
+
+            // Reset animation
+            cards[idx].style.animation = 'none';
+            cards[idx].offsetHeight; // trigger reflow
+            cards[idx].style.animation = 'fadeIn 0.5s ease';
+        }
+
+        tabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                switchTechnique(parseInt(tab.dataset.idx));
+            });
+        });
+
+        function jumpToTechnique(idx) {
+            document.getElementById('playground').scrollIntoView({ behavior: 'smooth' });
+            setTimeout(() => switchTechnique(idx), 500);
+        }
+
+        // ===== Navbar scroll effect =====
+        const navbar = document.getElementById('navbar');
+        window.addEventListener('scroll', () => {
+            navbar.classList.toggle('scrolled', window.scrollY > 50);
+        });
+
+        // ===== Progress bar =====
+        const progressBar = document.getElementById('progressBar');
+        window.addEventListener('scroll', () => {
+            const scrollTop = document.documentElement.scrollTop;
+            const scrollHeight = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            const progress = (scrollTop / scrollHeight) * 100;
+            progressBar.style.width = progress + '%';
+        });
+
+        // ===== Scroll-triggered fade-up =====
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                }
+            });
+        }, { threshold: 0.1, rootMargin: '-50px' });
+
+        document.querySelectorAll('.fade-up').forEach(el => observer.observe(el));
+
+        // ===== Keyboard navigation =====
+        document.addEventListener('keydown', (e) => {
+            const currentIdx = [...tabs].findIndex(t => t.classList.contains('active'));
+            if (e.key === 'ArrowRight' && currentIdx < tabs.length - 1) {
+                switchTechnique(currentIdx + 1);
+            } else if (e.key === 'ArrowLeft' && currentIdx > 0) {
+                switchTechnique(currentIdx - 1);
+            }
+        });
+    </script>
+</body>
+</html>
